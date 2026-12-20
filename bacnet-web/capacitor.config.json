@@ -1,0 +1,12 @@
+{
+  "appId": "com.opiano.smartbms",
+  "appName": "SMART BMS",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
+

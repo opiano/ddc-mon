@@ -192,3 +192,23 @@ Raspberry Pi에서 `libmosquitto-dev` 패키지가 설치되어 있어야 합니
 gcc mqtt_sample.c -o mqtt_sample -lmosquitto
 ./mqtt_sample
 ```
+
+---
+
+## 6. Android 앱 (Capacitor + GitHub Actions 원격 빌드)
+
+로컬 PC에 Java나 Android SDK를 설치하지 않고, GitHub Actions에서 자동으로 Android APK를 빌드합니다.
+
+- **자동 빌드 트리거**: `main` 브랜치에 `bacnet-web/**` 변경 사항이 push될 때 자동 실행
+- **수동 빌드 실행**: GitHub 저장소 → **Actions** 탭 → **Build Android APK** → **Run workflow**
+- **APK 다운로드 방법**:
+  1. **GitHub Releases (스마트폰 직접 다운로드 권장)**: `https://github.com/opiano/ddc-mon/releases/tag/latest-apk` 에서 `smart-bms-debug.apk` 다운로드 후 설치
+  2. **GitHub Actions Artifact**: 완료된 워크플로우 하단의 `smart-bms-debug-apk` 아티팩트 다운로드
+
+### 앱 실행 후 MQTT 연결 참고
+- 앱 내 우측 상단 설정(톱니바퀴) 아이콘에서 브로커 URL을 변경할 수 있습니다. (기본값: `wss://192.168.219.127/mqtt`)
+- 내부망 자체 서명 인증서(`ddc-web.crt`)로 `wss://`에 연결하는 경우, 안드로이드 보안 정책상 인증서를 먼저 등록해야 합니다.
+  - 라즈베리파이의 `/etc/nginx/ssl/ddc-web.crt` 파일을 스마트폰에 복사 → 안드로이드 **설정 → 보안 및 개인정보 보호 → 기타 보안 설정 → 기기에서 인증서 설치 → CA 인증서**에서 등록
+- 내부망 테스트용으로 평문 `ws://<라즈베리파이IP>:9001`을 사용할 수도 있습니다. (단, 이 경우 Mosquitto 설정에서 `listener 9001 0.0.0.0` 허용 필요)
+
+

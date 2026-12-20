@@ -1,7 +1,14 @@
 import { reactive, ref, readonly } from 'vue'
+import { Capacitor } from '@capacitor/core'
 import mqtt from 'mqtt'
 
+const DEFAULT_NATIVE_BROKER_URL = 'wss://192.168.219.127/mqtt'
+
 export function getDefaultBrokerUrl() {
+  // Capacitor 안드로이드/iOS 네이티브 앱 내부에서는 window.location.hostname이 localhost이므로 라즈베리파이 기본 주소 사용
+  if (Capacitor.isNativePlatform()) {
+    return DEFAULT_NATIVE_BROKER_URL
+  }
   if (window.location.protocol === 'https:') {
     return `wss://${window.location.host}/mqtt`
   }
