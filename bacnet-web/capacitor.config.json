@@ -8,6 +8,6 @@
   "android": {
     "allowMixedContent": true,
     "backgroundColor": "#06122d",
-    "adjustMarginsForEdgeToEdge": "force"
+    "adjustMarginsForEdgeToEdge": "disable"
   }
 }
