@@ -3,6 +3,8 @@ package com.opiano.smartbms;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -15,14 +17,14 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 모든 안드로이드 버전에서 일관되게 시스템바 인셋을 직접 처리
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
-        int barColor = Color.parseColor("#06122d");
+        int topBarColor = Color.parseColor("#06122d");
+        int navBarColor = Color.parseColor("#060e20");
         View decorView = getWindow().getDecorView();
-        decorView.setBackgroundColor(barColor);
-        getWindow().setStatusBarColor(barColor);
-        getWindow().setNavigationBarColor(Color.parseColor("#060e20"));
+        decorView.setBackgroundColor(topBarColor);
+        getWindow().setStatusBarColor(topBarColor);
+        getWindow().setNavigationBarColor(navBarColor);
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), decorView);
         if (controller != null) {
@@ -30,34 +32,74 @@ public class MainActivity extends BridgeActivity {
             controller.setAppearanceLightNavigationBars(false);
         }
 
-        // 루트 컨텐츠 뷰에 상태바/노치/내비게이션바/키보드 높이만큼 직접 패딩 적용
-        View contentView = findViewById(android.R.id.content);
-        if (contentView != null) {
-            contentView.setBackgroundColor(barColor);
-            ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
-                Insets systemBars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-                );
-                Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-                int bottom = Math.max(systemBars.bottom, ime.bottom);
-                v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottom);
-                return WindowInsetsCompat.CONSUMED;
-            });
+        View webView = getBridge().getWebView();
+        if (webView == null) {
+            return;
+        }
 
-            if (contentView.isAttachedToWindow()) {
-                ViewCompat.requestApplyInsets(contentView);
-            } else {
-                contentView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                    @Override
-                    public void onViewAttachedToWindow(View v) {
-                        v.removeOnAttachStateChangeListener(this);
-                        ViewCompat.requestApplyInsets(v);
-                    }
+        // AppCompat의 FitWindowsLinearLayout(action_bar_root) 등이 fitsSystemWindows=true로
+        // WindowInsets를 중간에 가로채지 못하도록 상위 뷰들의 fitsSystemWindows 해제
+        ViewParent parent = webView.getParent();
+        while (parent instanceof View && parent != decorView) {
+            View parentView = (View) parent;
+            parentView.setFitsSystemWindows(false);
+            parentView.setBackgroundColor(topBarColor);
+            parent = parentView.getParent();
+        }
 
-                    @Override
-                    public void onViewDetachedFromWindow(View v) {}
-                });
+        // DecorView의 최상위 자식 뷰에서 인셋을 받아 WebView 마진으로 직접 반영
+        View insetTarget = (decorView instanceof ViewGroup && ((ViewGroup) decorView).getChildCount() > 0)
+            ? ((ViewGroup) decorView).getChildAt(0)
+            : webView;
+
+        ViewCompat.setOnApplyWindowInsetsListener(insetTarget, (v, windowInsets) -> {
+            Insets systemBars = windowInsets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+
+            int top = systemBars.top;
+            int bottom = Math.max(systemBars.bottom, ime.bottom);
+            int left = systemBars.left;
+            int right = systemBars.right;
+
+            // 기기/테마 특성으로 top이 0으로 전달되는 경우 시스템 status_bar_height로 보정
+            if (top == 0) {
+                int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                if (resId > 0) {
+                    top = getResources().getDimensionPixelSize(resId);
+                }
             }
+
+            ViewGroup.LayoutParams lp = webView.getLayoutParams();
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                if (mlp.leftMargin != left || mlp.topMargin != top
+                        || mlp.rightMargin != right || mlp.bottomMargin != bottom) {
+                    mlp.leftMargin = left;
+                    mlp.topMargin = top;
+                    mlp.rightMargin = right;
+                    mlp.bottomMargin = bottom;
+                    webView.setLayoutParams(mlp);
+                }
+            }
+
+            return WindowInsetsCompat.CONSUMED;
+        });
+
+        if (insetTarget.isAttachedToWindow()) {
+            ViewCompat.requestApplyInsets(insetTarget);
+        } else {
+            insetTarget.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    v.removeOnAttachStateChangeListener(this);
+                    ViewCompat.requestApplyInsets(v);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {}
+            });
         }
     }
 }

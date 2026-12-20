@@ -59,6 +59,7 @@ const closeSettings = () => {
         <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
           <span class="material-symbols-outlined text-primary">settings</span>
           Settings
+          <span class="text-[11px] font-mono font-normal text-slate-500">v1.0.2</span>
         </h2>
         <button @click="closeSettings" class="text-slate-400 hover:text-white transition-colors">
           <span class="material-symbols-outlined">close</span>
