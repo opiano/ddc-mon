@@ -6,7 +6,8 @@
     "androidScheme": "http"
   },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": true,
+    "backgroundColor": "#06122d",
+    "adjustMarginsForEdgeToEdge": "force"
   }
 }
-

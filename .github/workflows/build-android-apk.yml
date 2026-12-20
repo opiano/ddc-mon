@@ -75,3 +75,4 @@ jobs:
               --title "SMART BMS Android APK (Latest)" \
               --notes "${NOTES}"
           fi
+
