@@ -2,9 +2,8 @@
 import { ref } from 'vue'
 import { useMqtt } from '../composables/useMqtt'
 
-const { brokerUrl, setBrokerUrl } = useMqtt()
+const { brokerUrl, defaultBrokerUrl, setBrokerUrl, resetBrokerUrl } = useMqtt()
 
-const defaultBrokerUrl = `ws://${window.location.hostname}:9001`
 const showSettingsModal = ref(false)
 const inputBrokerUrl = ref('')
 
@@ -16,9 +15,18 @@ const openSettings = () => {
 }
 
 const saveSettings = () => {
-  if (inputBrokerUrl.value) {
-    setBrokerUrl(inputBrokerUrl.value)
+  const trimmed = inputBrokerUrl.value.trim()
+  if (trimmed) {
+    setBrokerUrl(trimmed)
+  } else {
+    resetBrokerUrl()
   }
+  showSettingsModal.value = false
+}
+
+const handleReset = () => {
+  inputBrokerUrl.value = defaultBrokerUrl
+  resetBrokerUrl()
   showSettingsModal.value = false
 }
 
@@ -63,9 +71,12 @@ const closeSettings = () => {
           <p class="text-xs text-slate-500 mt-2">Example: {{ defaultBrokerUrl }}</p>
         </div>
       </div>
-      <div class="px-6 py-4 bg-surface-container-low flex justify-end gap-3 border-t border-outline-variant/10">
-        <button @click="closeSettings" class="px-4 py-2 rounded text-sm font-bold text-slate-300 hover:bg-surface-container-highest transition-colors">Cancel</button>
-        <button @click="saveSettings" class="px-4 py-2 rounded text-sm font-bold bg-primary text-on-primary hover:brightness-110 transition-colors shadow-lg shadow-primary/20">Save & Connect</button>
+      <div class="px-6 py-4 bg-surface-container-low flex justify-between items-center border-t border-outline-variant/10">
+        <button @click="handleReset" class="px-3 py-2 rounded text-xs font-bold text-slate-400 hover:text-on-surface hover:bg-surface-container-highest transition-colors">Reset Default</button>
+        <div class="flex gap-3">
+          <button @click="closeSettings" class="px-4 py-2 rounded text-sm font-bold text-slate-300 hover:bg-surface-container-highest transition-colors">Cancel</button>
+          <button @click="saveSettings" class="px-4 py-2 rounded text-sm font-bold bg-primary text-on-primary hover:brightness-110 transition-colors shadow-lg shadow-primary/20">Save & Connect</button>
+        </div>
       </div>
     </div>
   </div>

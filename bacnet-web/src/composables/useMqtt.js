@@ -1,9 +1,30 @@
 import { reactive, ref, readonly } from 'vue'
 import mqtt from 'mqtt'
 
+export function getDefaultBrokerUrl() {
+  if (window.location.protocol === 'https:') {
+    return `wss://${window.location.host}/mqtt`
+  }
+  return `ws://${window.location.hostname}:9001`
+}
+
+function getInitialBrokerUrl() {
+  const saved = localStorage.getItem('mqtt_broker_url')
+  if (saved) {
+    // HTTPS 환경에서 이전에 저장된 ws:// 주소는 Mixed Content로 차단되므로 기본 wss:// 주소 사용
+    if (window.location.protocol === 'https:' && saved.startsWith('ws://')) {
+      localStorage.removeItem('mqtt_broker_url')
+      return getDefaultBrokerUrl()
+    }
+    return saved
+  }
+  return getDefaultBrokerUrl()
+}
+
 // Global state so connection is shared across all components
 const isConnected = ref(false)
-const brokerUrl = ref(localStorage.getItem('mqtt_broker_url') || `ws://${window.location.hostname}:9001`)
+const defaultBrokerUrl = getDefaultBrokerUrl()
+const brokerUrl = ref(getInitialBrokerUrl())
 const bacnetData = reactive({
   AI: [],
   AO: [],
@@ -94,6 +115,8 @@ export function useMqtt() {
     client = mqtt.connect(brokerUrl.value, {
       clean: true,
       connectTimeout: 5000,
+      keepalive: 30,
+      reconnectPeriod: 3000,
       clientId: 'bacnet_web_' + Math.random().toString(16).substr(2, 8),
     })
 
@@ -184,16 +207,26 @@ export function useMqtt() {
 
   const disconnect = () => {
     if (client) {
-      client.end()
+      client.end(true)
       client = null
     }
   }
 
   const setBrokerUrl = (newUrl) => {
-    brokerUrl.value = newUrl
-    localStorage.setItem('mqtt_broker_url', newUrl)
+    const trimmed = newUrl.trim()
+    if (!trimmed) return
+
+    brokerUrl.value = trimmed
+    localStorage.setItem('mqtt_broker_url', trimmed)
     
     // Disconnect existing client and reconnect with new URL
+    disconnect()
+    connect()
+  }
+
+  const resetBrokerUrl = () => {
+    localStorage.removeItem('mqtt_broker_url')
+    brokerUrl.value = getDefaultBrokerUrl()
     disconnect()
     connect()
   }
@@ -288,10 +321,12 @@ export function useMqtt() {
   return {
     isConnected: readonly(isConnected),
     brokerUrl: readonly(brokerUrl),
+    defaultBrokerUrl,
     bacnetData: readonly(bacnetData),
     connect,
     disconnect,
     setBrokerUrl,
+    resetBrokerUrl,
     subscribeToType,
     unsubscribeFromType,
     publish,
